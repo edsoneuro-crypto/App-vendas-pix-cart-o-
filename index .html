@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Flora Regina - Sistema com Relatório de Vendas (À Vista / Prazo)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 50%, #fce4ec 100%);
+      position: relative;
+      min-height: 100vh;
+    }
+
+    /* Fundo com flores animadas */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="%23ff69b4" opacity="0.1" d="M50,10 Q55,30 70,35 Q55,40 50,60 Q45,40 30,35 Q45,30 50,10Z"/><circle cx="50" cy="35" r="5" fill="%23ffd700" opacity="0.15"/><path fill="%23ff1493" opacity="0.08" d="M20,70 Q25,85 40,88 Q25,92 20,70Z"/><path fill="%23ff69b4" opacity="0.08" d="M80,75 Q85,90 95,92 Q85,95 80,75Z"/></svg>');
+      background-repeat: repeat;
+      background-size: 100px 100px;
+      pointer-events: none;
+      z-index: -2;
+      animation: floatFlowers 20s linear infinite;
+    }
+
+    @keyframes floatFlowers {
+      0% { background-position: 0 0; }
+      100% { background-position: 100px 100px; }
+    }
+
+    /* Elementos decorativos */
+    .flower-decoration {
+      position: fixed;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .flower-1 { bottom: 20px; left: 20px; width: 150px; height: 150px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="%23ff69b4" opacity="0.2" d="M50,10 Q60,35 85,40 Q60,45 50,70 Q40,45 15,40 Q40,35 50,10Z"/><circle cx="50" cy="40" r="8" fill="%23ffd700" opacity="0.2"/></svg>') no-repeat center; background-size: contain; animation: sway 3s ease-in-out infinite; }
+    .flower-2 { top: 50px; right: 20px; width: 120px; height: 120px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="%23ff1493" opacity="0.2" d="M50,10 Q55,30 70,35 Q55,40 50,60 Q45,40 30,35 Q45,30 50,10Z"/><circle cx="50" cy="35" r="6" fill="%23ffd700" opacity="0.2"/></svg>') no-repeat center; background-size: contain; animation: sway 3.5s ease-in-out infinite; }
+    @keyframes sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+
+    /* Efeito de perfume */
+    .perfume-effect { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+    .scent-particle { position: absolute; background: radial-gradient(circle, rgba(255,192,203,0.6), rgba(255,105,180,0)); border-radius: 50%; animation: rise 8s ease-in infinite; }
+    @keyframes rise { 0% { transform: translateY(100vh) scale(0); opacity: 0; } 10% { opacity: 0.5; } 90% { opacity: 0.5; } 100% { transform: translateY(-100px) scale(1); opacity: 0; } }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 20px; padding: 15px 25px; background: rgba(255,255,255,0.95); border-radius: 15px; backdrop-filter: blur(5px); border-bottom: 2px solid #ff69b4; }
+    h1 { margin: 0; color: #c71585; text-shadow: 2px 2px 4px rgba(255,105,180,0.3); display: flex; align-items: center; gap: 10px; }
+    h1::before { content: '🌸'; font-size: 1.5em; }
+    h1::after { content: '🌸'; font-size: 1.5em; }
+    .relogio-container { background: linear-gradient(135deg, #fff0f5, #ffe4ec); padding: 10px 20px; border-radius: 25px; text-align: center; }
+    .data { font-size: 14px; color: #c71585; }
+    .hora { font-size: 20px; font-weight: bold; color: #ff1493; }
+
+    /* Formulários */
+    input, button, select { margin: 5px; padding: 10px 15px; border-radius: 25px; border: 1px solid #ffb6c1; background: rgba(255,255,255,0.95); transition: all 0.3s ease; }
+    button { background: linear-gradient(135deg, #ff69b4, #ff1493); color: white; border: none; cursor: pointer; }
+    button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,105,180,0.4); }
+    .delete-btn { background: linear-gradient(135deg, #f44336, #d32f2f); }
+    .relatorio-btn { background: linear-gradient(135deg, #2196f3, #1976d2); margin: 10px 0; }
+    .export-btn { background: linear-gradient(135deg, #4caf50, #388e3c); margin-left: 10px; }
+
+    /* Layout em grid */
+    .container-grid { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+    .painel { flex: 1; min-width: 320px; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 20px; backdrop-filter: blur(5px); margin-bottom: 20px; }
+
+    /* Tabela de vendas */
+    .tabela-vendas { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; border-radius: 15px; overflow: hidden; }
+    .tabela-vendas th, .tabela-vendas td { border: 1px solid #ffb6c1; padding: 10px; text-align: left; }
+    .tabela-vendas th { background: linear-gradient(135deg, #ff69b4, #ff1493); color: white; }
+    .filtro-data { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; }
+    .resumo-vendas { background: #fff0f5; padding: 15px; border-radius: 15px; margin-bottom: 15px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .resumo-card { background: white; border-radius: 12px; padding: 10px 15px; min-width: 140px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; }
+    .resumo-card span { font-size: 0.85em; color: #c71585; display: block; }
+    .resumo-card strong { font-size: 1.4em; color: #ff1493; }
+
+    /* Recibo estilizado */
+    .recibo { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); border: 1px solid #ffb6c1; max-width: 450px; margin: 0 auto; }
+    .recibo h3 { color: #c71585; text-align: center; margin-top: 0; border-bottom: 2px dashed #ff69b4; padding-bottom: 10px; }
+    .recibo-linha { display: flex; justify-content: space-between; margin: 12px 0; border-bottom: 1px dotted #f0c0d0; padding-bottom: 5px; }
+    .recibo-total { font-size: 1.3em; font-weight: bold; color: #c71585; margin-top: 15px; border-top: 2px solid #ff69b4; padding-top: 10px; }
+    .recibo-extenso { font-size: 0.85em; color: #666; font-style: italic; text-align: center; margin: 10px 0; }
+    .qr-code-area { text-align: center; margin: 15px 0; padding: 10px; background: #f9f9f9; border-radius: 15px; }
+    .qr-code { display: inline-block; background: white; padding: 10px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .btn-imprimir { background: linear-gradient(135deg, #4caf50, #45a049); width: 100%; margin-top: 15px; }
+
+    /* Tabela de estoque */
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; background: rgba(255,255,255,0.95); box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-radius: 15px; overflow: hidden; }
+    th, td { border: 1px solid #ffb6c1; padding: 12px; text-align: left; }
+    th { background: linear-gradient(135deg, #ff69b4, #ff1493); color: white; }
+    .quantidade-baixa { color: #ff9800; font-weight: bold; }
+    .quantidade-esgotado { color: #f44336; font-weight: bold; }
+    .agenda-item { background: rgba(255,255,255,0.95); padding: 15px; margin: 10px 0; border-radius: 15px; border-left: 4px solid #ff69b4; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+    /* Estilos para parcelas */
+    .parcelas-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 5px 0; }
+    .parcelas-group label { font-size: 0.9em; color: #c71585; }
+
+    @media (max-width: 768px) {
+      input, button, select { width: 100%; margin: 5px 0; }
+      table { font-size: 12px; }
+      th, td { padding: 6px; }
+      .container-grid { flex-direction: column; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="perfume-effect" id="perfumeEffect"></div>
+  <div class="flower-decoration flower-1"></div>
+  <div class="flower-decoration flower-2"></div>
+
+  <div class="header">
+    <h1>🌹 Flora Regina - Sistema de Controle de Estoque 🌹</h1>
+    <div class="relogio-container"><div class="data" id="dataAtual"></div><div class="hora" id="horaAtual"></div></div>
+  </div>
+
+  <!-- Cadastro de Produto -->
+  <h2>➕ Cadastro de Produto</h2>
+  <input id="nome" placeholder="Nome do produto">
+  <input id="quantidade" type="number" placeholder="Quantidade" min="1">
+  <button onclick="adicionarProduto()">Adicionar Produto</button>
+
+  <!-- Busca -->
+  <h2>🔍 Buscar Produto</h2>
+  <input id="busca" placeholder="Digite o nome para buscar" oninput="buscarProduto()">
+  <button onclick="limparBusca()">Limpar Busca</button>
+
+  <!-- Estoque -->
+  <h2>📊 Estoque Atual</h2>
+  <div class="estoque-info"><strong>Total de produtos:</strong> <span id="totalProdutos">0</span> | <strong>Itens em estoque:</strong> <span id="totalItens">0</span></div>
+  <table><thead><tr><th>Produto</th><th>Quantidade</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tabelaEstoque"></tbody></table>
+
+  <!-- RELATÓRIO DE VENDAS - COM FILTRO POR FORMA DE PAGAMENTO -->
+  <h2>📈 Relatório de Vendas (À Vista / Prazo)</h2>
+  <div class="painel">
+    <div class="filtro-data">
+      <label>📅 Período:</label>
+      <input type="date" id="dataInicio" placeholder="Data inicial">
+      <input type="date" id="dataFim" placeholder="Data final">
+      <label>💳 Forma de Pagamento:</label>
+      <select id="filtroPagamento">
+        <option value="todas">Todas</option>
+        <option value="Dinheiro">💰 Dinheiro (À vista)</option>
+        <option value="PIX">📲 PIX (À vista)</option>
+        <option value="Debito">💳 Débito (À vista)</option>
+        <option value="CreditoVista">💳 Crédito à vista</option>
+        <option value="CreditoPrazo">💳 Crédito parcelado (Prazo)</option>
+      </select>
+      <button onclick="filtrarRelatorio()" class="relatorio-btn">🔍 Filtrar</button>
+      <button onclick="exportarRelatorioCSV()" class="export-btn">📎 Exportar CSV</button>
+      <button onclick="limparFiltroVendas()" class="delete-btn">🗑️ Limpar</button>
+    </div>
+    
+    <!-- Resumo expandido -->
+    <div class="resumo-vendas" id="resumoVendas">
+      <div class="resumo-card"><span>💰 Total vendido</span><strong id="totalVendido">R$ 0,00</strong></div>
+      <div class="resumo-card"><span>📦 Itens vendidos</span><strong id="totalItensVendidos">0</strong></div>
+      <div class="resumo-card"><span>🧾 Nº de vendas</span><strong id="numeroVendas">0</strong></div>
+      <div class="resumo-card"><span>💵 À vista</span><strong id="totalAVista">R$ 0,00</strong></div>
+      <div class="resumo-card"><span>📆 A prazo (crédito)</span><strong id="totalPrazo">R$ 0,00</strong></div>
+    </div>
+    
+    <div style="overflow-x: auto;">
+      <table class="tabela-vendas" id="tabelaRelatorio">
+        <thead>
+          <tr><th>Produto</th><th>Comprador</th><th>Quantidade</th><th>Valor Total</th><th>Pagamento</th><th>Parcelas</th><th>Data/Hora</th></tr>
+        </thead>
+        <tbody id="corpoRelatorio">
+          <tr><td colspan="7" style="text-align:center;">Nenhuma venda registrada ainda</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Venda + Recibo com opções de pagamento (dinheiro, débito, crédito à vista, crédito parcelado, PIX) -->
+  <h2>💰 Registrar Venda com Recibo</h2>
+  <div class="container-grid">
+    <div class="painel">
+      <h3 style="color:#c71585">📝 Dados da Venda</h3>
+      <input id="produtoVenda" placeholder="Nome do produto" list="produtosList">
+      <datalist id="produtosList"></datalist>
+      <input id="quantVenda" type="number" placeholder="Quantidade" min="1">
+      <input id="valorVenda" type="number" step="0.01" placeholder="Valor da venda (R$)" oninput="atualizarExtensoPreview()">
+      <input id="clienteVenda" placeholder="Nome do cliente (obrigatório)">
+      
+      <!-- Forma de pagamento -->
+      <select id="formaPagamento" onchange="alterarOpcaoParcelas()">
+        <option value="Dinheiro">💰 Dinheiro (À vista)</option>
+        <option value="PIX">📲 PIX (À vista)</option>
+        <option value="Debito">💳 Débito (À vista)</option>
+        <option value="CreditoVista">💳 Crédito à vista</option>
+        <option value="CreditoPrazo">💳 Crédito parcelado (Prazo)</option>
+      </select>
+      
+      <!-- Parcelas - aparece apenas para crédito parcelado -->
+      <div id="parcelasDiv" style="display: none;" class="parcelas-group">
+        <label>📆 Parcelas:</label>
+        <select id="numeroParcelas">
+          <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+          <option value="5">5x</option><option value="6">6x</option><option value="7">7x</option>
+          <option value="8">8x</option><option value="9">9x</option><option value="10">10x</option>
+          <option value="11">11x</option><option value="12">12x</option>
+        </select>
+        <span style="font-size:12px;">(Sem juros)</span>
+      </div>
+      
+      <button onclick="registrarVendaCompleta()">✅ Registrar Venda e Gerar Recibo</button>
+    </div>
+    <div class="painel">
+      <div id="reciboContainer">
+        <div class="recibo" style="text-align:center; color:#999;">
+          <p>Preencha os dados da venda<br>e clique em "Registrar Venda"<br>para gerar o recibo</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agendamento -->
+  <h2>📅 Agendar Cliente</h2>
+  <input id="cliente" placeholder="Nome do cliente">
+  <input id="data" type="date">
+  <input id="hora" type="time" step="60">
+  <button onclick="agendarCliente()">Agendar</button>
+  <ul id="agenda"></ul>
+
+  <script>
+    // ==================== DADOS GLOBAIS ====================
+    let estoque = JSON.parse(localStorage.getItem('estoque')) || [];
+    let agenda = JSON.parse(localStorage.getItem('agenda')) || [];
+    let vendasRealizadas = JSON.parse(localStorage.getItem('vendas')) || [];
+
+    // Chave PIX estática
+    const PIX_KEY = "flora.regina@banco.com";
+    const PIX_NOME = "Flora Regina Perfumes";
+    const PIX_CIDADE = "SAO PAULO";
+
+    // ==================== NÚMERO POR EXTENSO ====================
+    function numeroPorExtenso(valor) {
+      const reais = Math.floor(valor);
+      const centavos = Math.round((valor - reais) * 100);
+      const unidades = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+      const especiais = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+      const dezenas = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+      const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+      
+      function escreverNumero(n) {
+        if (n === 0) return "";
+        if (n < 10) return unidades[n];
+        if (n < 20) return especiais[n - 10];
+        if (n < 100) {
+          const d = Math.floor(n / 10);
+          const u = n % 10;
+          return dezenas[d] + (u > 0 ? " e " + unidades[u] : "");
+        }
+        if (n < 1000) {
+          const c = Math.floor(n / 100);
+          const resto = n % 100;
+          if (c === 1 && resto === 0) return "cem";
+          return centenas[c] + (resto > 0 ? " e " + escreverNumero(resto) : "");
+        }
+        return "valor muito alto";
+      }
+      
+      let extenso = "";
+      if (reais > 0) {
+        if (reais === 1) extenso = "um real";
+        else if (reais === 100 && centavos === 0) extenso = "cem reais";
+        else extenso = escreverNumero(reais) + (reais === 1 ? " real" : " reais");
+      }
+      if (centavos > 0) {
+        if (reais > 0) extenso += " e ";
+        if (centavos === 1) extenso += "um centavo";
+        else extenso += escreverNumero(centavos) + (centavos === 1 ? " centavo" : " centavos");
+      }
+      if (reais === 0 && centavos === 0) extenso = "zero reais";
+      return extenso.charAt(0).toUpperCase() + extenso.slice(1);
+    }
+
+    function gerarPayloadPIX(valor) {
+      const valorFormatado = valor.toFixed(2).replace('.', '');
+      return `00020126360014BR.GOV.BCB.PIX0114${PIX_KEY}5204000053039865405${valorFormatado}${valorFormatado}5802BR5908${PIX_NOME}6009${PIX_CIDADE}62070503***6304D95F`;
+    }
+
+    function atualizarExtensoPreview() {}
+
+    // Controlar exibição de parcelas
+    function alterarOpcaoParcelas() {
+      const forma = document.getElementById("formaPagamento").value;
+      const parcelasDiv = document.getElementById("parcelasDiv");
+      parcelasDiv.style.display = (forma === "CreditoPrazo") ? "flex" : "none";
+    }
+
+    // ==================== RELÓGIO ====================
+    function atualizarRelogio() {
+      const agora = new Date();
+      document.getElementById('dataAtual').textContent = `${agora.getDate().toString().padStart(2,'0')}/${(agora.getMonth()+1).toString().padStart(2,'0')}/${agora.getFullYear()}`;
+      document.getElementById('horaAtual').textContent = `${agora.getHours().toString().padStart(2,'0')}:${agora.getMinutes().toString().padStart(2,'0')}:${agora.getSeconds().toString().padStart(2,'0')}`;
+    }
+    setInterval(atualizarRelogio, 1000);
+    atualizarRelogio();
+
+    function salvarDados() {
+      localStorage.setItem('estoque', JSON.stringify(estoque));
+      localStorage.setItem('agenda', JSON.stringify(agenda));
+      localStorage.setItem('vendas', JSON.stringify(vendasRealizadas));
+      atualizarResumo();
+      atualizarRelatorio();
+    }
+
+    function atualizarResumo() {
+      document.getElementById('totalProdutos').textContent = estoque.length;
+      document.getElementById('totalItens').textContent = estoque.reduce((sum, i) => sum + i.quantidade, 0);
+      const datalist = document.getElementById('produtosList');
+      datalist.innerHTML = '';
+      estoque.forEach(item => { const opt = document.createElement('option'); opt.value = item.nome; datalist.appendChild(opt); });
+    }
+
+    function getStatusClass(q) { return q === 0 ? 'quantidade-esgotado' : (q < 5 ? 'quantidade-baixa' : ''); }
+    function getStatusText(q) { return q === 0 ? '⚠️ Esgotado' : (q < 5 ? '⚠️ Estoque baixo' : '✅ Normal'); }
+
+    function atualizarTabela(lista = estoque) {
+      const tabela = document.getElementById("tabelaEstoque");
+      tabela.innerHTML = "";
+      if (lista.length === 0) { tabela.innerHTML = '<tr><td colspan="4" style="text-align:center;">Nenhum produto encontrado</td></tr>'; return; }
+      lista.forEach(item => {
+        tabela.innerHTML += `<tr><td><strong>${item.nome}</strong></td><td class="${getStatusClass(item.quantidade)}">${item.quantidade}</td><td>${getStatusText(item.quantidade)}</td><td><button onclick="ajustarQuantidade('${item.nome.replace(/'/g, "\\'")}', -1)">➖ Remover 1</button> <button onclick="ajustarQuantidade('${item.nome.replace(/'/g, "\\'")}', 1)">➕ Adicionar 1</button> <button onclick="removerProduto('${item.nome.replace(/'/g, "\\'")}')" class="delete-btn">🗑️ Remover</button></td></tr>`;
+      });
+      atualizarResumo();
+    }
+
+    function ajustarQuantidade(nome, delta) {
+      const item = estoque.find(p => p.nome === nome);
+      if (item) { const nova = item.quantidade + delta; if (nova >= 0) { item.quantidade = nova; salvarDados(); buscarProduto(); } else alert("Quantidade não pode ser negativa!"); }
+    }
+    function removerProduto(nome) { if(confirm(`Remover "${nome}"?`)){ estoque = estoque.filter(p => p.nome !== nome); salvarDados(); buscarProduto(); } }
+    function adicionarProduto() {
+      const nome = document.getElementById("nome").value.trim();
+      const quantidade = parseInt(document.getElementById("quantidade").value);
+      if(!nome) { alert("Digite o nome!"); return; }
+      if(isNaN(quantidade) || quantidade <= 0){ alert("Quantidade válida!"); return; }
+      const existente = estoque.find(p => p.nome === nome);
+      if(existente) { if(confirm(`Adicionar ${quantidade} a "${nome}"?`)){ existente.quantidade += quantidade; salvarDados(); } }
+      else { estoque.push({ nome, quantidade }); salvarDados(); }
+      document.getElementById("nome").value = ""; document.getElementById("quantidade").value = "";
+      buscarProduto();
+    }
+    function buscarProduto() { const termo = document.getElementById("busca").value.toLowerCase(); atualizarTabela(termo === "" ? estoque : estoque.filter(p => p.nome.toLowerCase().includes(termo))); }
+    function limparBusca() { document.getElementById("busca").value = ""; buscarProduto(); }
+
+    // ==================== RELATÓRIO DE VENDAS COM PAGAMENTO ====================
+    function atualizarRelatorio() {
+      const filtroInicio = document.getElementById("dataInicio").value;
+      const filtroFim = document.getElementById("dataFim").value;
+      const filtroPag = document.getElementById("filtroPagamento").value;
+      
+      let vendasFiltradas = [...vendasRealizadas];
+      
+      if (filtroInicio) {
+        const inicio = new Date(filtroInicio);
+        inicio.setHours(0,0,0,0);
+        vendasFiltradas = vendasFiltradas.filter(v => new Date(v.dataHora.split('/').reverse().join('-')) >= inicio);
+      }
+      if (filtroFim) {
+        const fim = new Date(filtroFim);
+        fim.setHours(23,59,59,999);
+        vendasFiltradas = vendasFiltradas.filter(v => new Date(v.dataHora.split('/').reverse().join('-')) <= fim);
+      }
+      if (filtroPag !== "todas") {
+        vendasFiltradas = vendasFiltradas.filter(v => v.formaPagamento === filtroPag);
+      }
+      
+      const tbody = document.getElementById("corpoRelatorio");
+      if (vendasFiltradas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Nenhuma venda no período selecionado</td></tr>';
+        document.getElementById("totalVendido").innerHTML = "<strong>R$ 0,00</strong>";
+        document.getElementById("totalItensVendidos").innerHTML = "<strong>0</strong>";
+        document.getElementById("numeroVendas").innerHTML = "<strong>0</strong>";
+        document.getElementById("totalAVista").innerHTML = "<strong>R$ 0,00</strong>";
+        document.getElementById("totalPrazo").innerHTML = "<strong>R$ 0,00</strong>";
+        return;
+      }
+      
+      let totalValor = 0, totalItens = 0, totalAVista = 0, totalPrazo = 0;
+      tbody.innerHTML = "";
+      
+      vendasFiltradas.forEach(venda => {
+        totalValor += venda.valorTotal;
+        totalItens += venda.quantidade;
+        const isPrazo = (venda.formaPagamento === "CreditoPrazo");
+        if (isPrazo) totalPrazo += venda.valorTotal;
+        else totalAVista += venda.valorTotal;
+        
+        let parcelasDisplay = "-";
+        if (venda.parcelas && venda.parcelas > 1) parcelasDisplay = `${venda.parcelas}x de R$ ${(venda.valorTotal / venda.parcelas).toFixed(2)}`;
+        
+        tbody.innerHTML += `<tr>
+          <td><strong>${venda.produto}</strong></td>
+          <td>${venda.cliente}</td>
+          <td>${venda.quantidade}</td>
+          <td>R$ ${venda.valorTotal.toFixed(2)}</td>
+          <td>${venda.formaPagamento === "CreditoVista" ? "Crédito à vista" : (venda.formaPagamento === "CreditoPrazo" ? "Crédito parcelado" : venda.formaPagamento)}</td>
+          <td>${parcelasDisplay}</td>
+          <td>${venda.dataHora}</td>
+        </tr>`;
+      });
+      
+      document.getElementById("totalVendido").innerHTML = `<strong>R$ ${totalValor.toFixed(2)}</strong>`;
+      document.getElementById("totalItensVendidos").innerHTML = `<strong>${totalItens}</strong>`;
+      document.getElementById("numeroVendas").innerHTML = `<strong>${vendasFiltradas.length}</strong>`;
+      document.getElementById("totalAVista").innerHTML = `<strong>R$ ${totalAVista.toFixed(2)}</strong>`;
+      document.getElementById("totalPrazo").innerHTML = `<strong>R$ ${totalPrazo.toFixed(2)}</strong>`;
+    }
+    
+    function filtrarRelatorio() { atualizarRelatorio(); }
+    function limparFiltroVendas() {
+      document.getElementById("dataInicio").value = "";
+      document.getElementById("dataFim").value = "";
+      document.getElementById("filtroPagamento").value = "todas";
+      atualizarRelatorio();
+    }
+    
+    function exportarRelatorioCSV() {
+      const filtroInicio = document.getElementById("dataInicio").value;
+      const filtroFim = document.getElementById("dataFim").value;
+      const filtroPag = document.getElementById("filtroPagamento").value;
+      let vendasFiltradas = [...vendasRealizadas];
+      if (filtroInicio) { const inicio = new Date(filtroInicio); inicio.setHours(0,0,0,0); vendasFiltradas = vendasFiltradas.filter(v => new Date(v.dataHora.split('/').reverse().join('-')) >= inicio); }
+      if (filtroFim) { const fim = new Date(filtroFim); fim.setHours(23,59,59,999); vendasFiltradas = vendasFiltradas.filter(v => new Date(v.dataHora.split('/').reverse().join('-')) <= fim); }
+      if (filtroPag !== "todas") vendasFiltradas = vendasFiltradas.filter(v => v.formaPagamento === filtroPag);
+      if (vendasFiltradas.length === 0) { alert("Não há vendas no período selecionado!"); return; }
+      let csvContent = "\uFEFFProduto;Comprador;Quantidade;Valor Total;Pagamento;Parcelas;Data/Hora\n";
+      vendasFiltradas.forEach(v => {
+        let parcelasTxt = (v.parcelas && v.parcelas > 1) ? `${v.parcelas}x` : "-";
+        csvContent += `"${v.produto}";"${v.cliente}";${v.quantidade};${v.valorTotal.toFixed(2)};"${v.formaPagamento}";"${parcelasTxt}";${v.dataHora}\n`;
+      });
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.setAttribute("download", `relatorio_vendas_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      alert("📎 Relatório exportado com sucesso!");
+    }
+
+    // ==================== REGISTRAR VENDA (À VISTA E PRAZO) ====================
+    function registrarVendaCompleta() {
+      const nomeProduto = document.getElementById("produtoVenda").value.trim();
+      const quantVendida = parseInt(document.getElementById("quantVenda").value);
+      let valorVenda = parseFloat(document.getElementById("valorVenda").value);
+      let clienteNome = document.getElementById("clienteVenda").value.trim();
+      const formaPagamento = document.getElementById("formaPagamento").value;
+      let parcelas = 1;
+      if (formaPagamento === "CreditoPrazo") {
+        parcelas = parseInt(document.getElementById("numeroParcelas").value);
+        if (isNaN(parcelas) || parcelas < 2) parcelas = 2;
+      }
+      
+      if (!clienteNome) { alert("Informe o nome do comprador!"); return; }
+      if (!nomeProduto) { alert("Digite o nome do produto!"); return; }
+      if (isNaN(quantVendida) || quantVendida <= 0) { alert("Quantidade válida!"); return; }
+      if (isNaN(valorVenda) || valorVenda <= 0) { alert("Digite um valor de venda válido!"); return; }
+      valorVenda = Math.round(valorVenda * 100) / 100;
+      const itemEstoque = estoque.find(p => p.nome === nomeProduto);
+      if (!itemEstoque) { alert(`Produto "${nomeProduto}" não encontrado!`); return; }
+      if (itemEstoque.quantidade < quantVendida) { alert(`Estoque insuficiente! Disponível: ${itemEstoque.quantidade}`); return; }
+      
+      itemEstoque.quantidade -= quantVendida;
+      
+      const vendaRegistro = {
+        id: Date.now(),
+        produto: nomeProduto,
+        quantidade: quantVendida,
+        valorTotal: valorVenda,
+        cliente: clienteNome,
+        formaPagamento: formaPagamento,
+        parcelas: (formaPagamento === "CreditoPrazo" ? parcelas : 1),
+        dataHora: new Date().toLocaleString('pt-BR')
+      };
+      vendasRealizadas.unshift(vendaRegistro);
+      salvarDados();
+      buscarProduto();
+      
+      // Gerar recibo personalizado (com informações de parcelamento se necessário)
+      gerarReciboCompleto(nomeProduto, quantVendida, valorVenda, clienteNome, formaPagamento, parcelas);
+      
+      document.getElementById("produtoVenda").value = "";
+      document.getElementById("quantVenda").value = "";
+      document.getElementById("valorVenda").value = "";
+      document.getElementById("clienteVenda").value = "";
+      alert(`✅ Venda registrada!\n${nomeProduto} - R$ ${valorVenda.toFixed(2)} - ${formaPagamento}${parcelas > 1 ? ` em ${parcelas}x` : ""}`);
+    }
+
+    function gerarReciboCompleto(produto, quantidade, valor, cliente, formaPagamento, parcelas) {
+      const extenso = numeroPorExtenso(valor);
+      const dataHoraRecibo = new Date().toLocaleString('pt-BR');
+      let pagamentoTexto = "";
+      if (formaPagamento === "Dinheiro") pagamentoTexto = "💰 Dinheiro (À vista)";
+      else if (formaPagamento === "PIX") pagamentoTexto = "📲 PIX (À vista)";
+      else if (formaPagamento === "Debito") pagamentoTexto = "💳 Débito (À vista)";
+      else if (formaPagamento === "CreditoVista") pagamentoTexto = "💳 Cartão de Crédito (À vista)";
+      else if (formaPagamento === "CreditoPrazo") pagamentoTexto = `💳 Cartão de Crédito (${parcelas}x sem juros)`;
+      
+      const container = document.getElementById("reciboContainer");
+      let qrCodeHtml = "";
+      if (formaPagamento === "PIX") {
+        const payloadPIX = gerarPayloadPIX(valor);
+        qrCodeHtml = `
+          <div class="qr-code-area">
+            <div class="qr-code" id="qrcode-pix"></div>
+            <p style="font-size:12px;">PIX Copia e Cola:</p>
+            <textarea readonly style="width:100%; font-size:11px; border-radius:8px; padding:5px;" rows="2" id="pixCopiaCola">${payloadPIX}</textarea>
+            <button onclick="copiarPIX()" style="margin-top:5px;">📋 Copiar código</button>
+          </div>
+        `;
+      }
+      
+      const htmlRecibo = `
+        <div class="recibo" id="reciboAtual">
+          <h3>🌸 Flora Regina - Comprovante 🌸</h3>
+          <div class="recibo-linha"><span>Cliente:</span><strong>${cliente}</strong></div>
+          <div class="recibo-linha"><span>Produto:</span><strong>${produto}</strong></div>
+          <div class="recibo-linha"><span>Quantidade:</span>${quantidade} unidade(s)</div>
+          <div class="recibo-linha"><span>Valor Unitário:</span>R$ ${(valor/quantidade).toFixed(2)}</div>
+          <div class="recibo-linha recibo-total"><span>Total:</span><strong>R$ ${valor.toFixed(2)}</strong></div>
+          <div class="recibo-extenso">📝 ${extenso}</div>
+          <div class="recibo-linha"><span>Forma de pagamento:</span>${pagamentoTexto}</div>
+          ${qrCodeHtml}
+          <div class="recibo-linha"><span>Data/Hora:</span>${dataHoraRecibo}</div>
+          <div style="text-align:center; margin-top:15px; font-size:11px; color:#c71585;">🌹 Agradecemos a preferência! 🌹</div>
+          <button class="btn-imprimir" onclick="imprimirRecibo()">🖨️ Imprimir Recibo</button>
+        </div>
+      `;
+      container.innerHTML = htmlRecibo;
+      
+      if (formaPagamento === "PIX") {
+        setTimeout(() => {
+          const qrDiv = document.getElementById("qrcode-pix");
+          if (qrDiv && typeof QRCode !== 'undefined') {
+            qrDiv.innerHTML = "";
+            new QRCode(qrDiv, { text: gerarPayloadPIX(valor), width: 150, height: 150, colorDark: "#c71585", colorLight: "#ffffff" });
+          }
+        }, 100);
+      }
+    }
+    
+    function copiarPIX() {
+      const textarea = document.getElementById("pixCopiaCola");
+      if(textarea) { textarea.select(); document.execCommand("copy"); alert("✅ Código PIX copiado!"); }
+    }
+    function imprimirRecibo() {
+      const recibo = document.querySelector(".recibo");
+      if (!recibo) { alert("Nenhum recibo!"); return; }
+      const win = window.open('', '_blank');
+      win.document.write(`<html><head><title>Recibo Flora Regina</title><style>body{font-family: 'Segoe UI', sans-serif; padding:20px;} .recibo{max-width:400px; margin:auto; border:1px solid #ffb6c1; border-radius:15px; padding:20px;}</style></head><body>${recibo.outerHTML}</body></html>`);
+      win.document.close();
+      win.print();
+    }
+
+    // ==================== AGENDA ====================
+    function agendarCliente() {
+      const cliente = document.getElementById("cliente").value.trim();
+      const data = document.getElementById("data").value;
+      let hora = document.getElementById("hora").value || "00:00";
+      if (!cliente || !data) { alert("Preencha cliente e data!"); return; }
+      const timestamp = new Date(`${data}T${hora}`).getTime();
+      agenda.push({ cliente, data, hora, timestamp });
+      agenda.sort((a,b) => a.timestamp - b.timestamp);
+      localStorage.setItem('agenda', JSON.stringify(agenda));
+      atualizarAgenda();
+      document.getElementById("cliente").value = ""; document.getElementById("data").value = ""; document.getElementById("hora").value = "";
+      alert(`Cliente ${cliente} agendado!`);
+    }
+    function atualizarAgenda() {
+      const lista = document.getElementById("agenda");
+      lista.innerHTML = "";
+      if(agenda.length === 0) { lista.innerHTML = '<li style="color:#999; text-align:center;">Nenhum agendamento</li>'; return; }
+      agenda.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.className = "agenda-item";
+        li.innerHTML = `<div><strong>${item.cliente}</strong> - ${item.data} às ${item.hora}</div><button onclick="removerAgendamento(${idx})" class="delete-btn">Cancelar</button>`;
+        lista.appendChild(li);
+      });
+    }
+    function removerAgendamento(idx) { if(confirm("Cancelar?")){ agenda.splice(idx,1); localStorage.setItem('agenda', JSON.stringify(agenda)); atualizarAgenda(); } }
+    
+    function createScentParticles() {
+      const container = document.getElementById('perfumeEffect');
+      for(let i=0;i<30;i++){ const p = document.createElement('div'); p.className = 'scent-particle'; p.style.width = Math.random()*10+5+'px'; p.style.height = p.style.width; p.style.left = Math.random()*100+'%'; p.style.animationDelay = Math.random()*8+'s'; p.style.animationDuration = Math.random()*5+6+'s'; container.appendChild(p); }
+    }
+    function init() {
+      agenda = agenda.map(item => { if(!item.hora){ item.hora="00:00"; item.timestamp = new Date(`${item.data}T00:00`).getTime(); } return item; });
+      agenda.sort((a,b)=> a.timestamp - b.timestamp);
+      atualizarTabela();
+      atualizarAgenda();
+      atualizarResumo();
+      atualizarRelatorio();
+      createScentParticles();
+      alterarOpcaoParcelas();
+    }
+    init();
+  </script>
+</body>
+</html>
